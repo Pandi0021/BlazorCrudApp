@@ -1,0 +1,112 @@
+﻿@page "/employees"
+@using BlazorCrudApp.Models
+@inject BlazorCrudApp.Services.EmployeeService EmpService
+
+<h3>Employee Management</h3>
+
+@if (employees == null)
+{
+    <p><em>Loading...</em></p>
+}
+else
+{
+    <button class="btn btn-primary mb-2" @onclick="ShowAddForm">Add Employee</button>
+
+    @if (showForm)
+    {
+        <EditForm Model="employee" OnValidSubmit="SaveEmployee">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+            <div class="mb-2">
+                <label>Name:</label>
+                <InputText @bind-Value="employee.Name" class="form-control" />
+            </div>
+            <div class="mb-2">
+                <label>Email:</label>
+                <InputText @bind-Value="employee.Email" class="form-control" />
+            </div>
+            <div class="mb-2">
+                <label>Age:</label>
+                <InputNumber @bind-Value="employee.Age" class="form-control" />
+            </div>
+            <button class="btn btn-success">Save</button>
+            <button type="button" class="btn btn-secondary ms-2" @onclick="CancelForm">Cancel</button>
+        </EditForm>
+    }
+
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Name</th>
+                <th>Email</th>
+                <th>Age</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var e in employees)
+            {
+                <tr>
+                    <td>@e.Name</td>
+                    <td>@e.Email</td>
+                    <td>@e.Age</td>
+                    <td>
+                        <button class="btn btn-sm btn-warning" @onclick="() => EditEmployee(e)">Edit</button>
+                        <button class="btn btn-sm btn-danger ms-1" @onclick="() => DeleteEmployee(e.Id)">Delete</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    List<Employee>? employees;
+    Employee employee = new();
+    bool showForm = false;
+    bool isEdit = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        employees = await EmpService.GetAll();
+    }
+
+    void ShowAddForm()
+    {
+        employee = new();
+        isEdit = false;
+        showForm = true;
+    }
+
+    void EditEmployee(Employee e)
+    {
+        employee = new Employee
+        {
+            Id = e.Id,
+            Name = e.Name,
+            Email = e.Email,
+            Age = e.Age
+        };
+        isEdit = true;
+        showForm = true;
+    }
+
+    async Task SaveEmployee()
+    {
+        if (isEdit)
+            await EmpService.Update(employee);
+        else
+            await EmpService.Add(employee);
+
+        employees = await EmpService.GetAll();
+        showForm = false;
+    }
+
+    async Task DeleteEmployee(int id)
+    {
+        await EmpService.Delete(id);
+        employees = await EmpService.GetAll();
+    }
+
+    void CancelForm() => showForm = false;
+}
